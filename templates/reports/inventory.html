@@ -1,0 +1,83 @@
+{% extends 'base.html' %}
+{% block title %}Inventory Report{% endblock %}
+{% block page_title %}Inventory Report{% endblock %}
+
+{% block content %}
+<div class="card mb-4">
+    <div class="card-body">
+        <div class="filter-form">
+            <div class="export-btns ml-auto">
+                <a href="{{ url_for('reports.export_inventory_csv') }}" class="btn btn-outline btn-sm">
+                    <i class="fas fa-file-csv"></i> Export CSV
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="stats-grid stats-grid-4">
+    <div class="stat-card stat-blue">
+        <div class="stat-icon"><i class="fas fa-boxes-stacked"></i></div>
+        <div class="stat-body"><div class="stat-value">{{ products|length }}</div><div class="stat-label">Total Products</div></div>
+    </div>
+    <div class="stat-card stat-green">
+        <div class="stat-icon"><i class="fas fa-dollar-sign"></i></div>
+        <div class="stat-body"><div class="stat-value">${{ "%.2f"|format(total_value) }}</div><div class="stat-label">Total Stock Value</div></div>
+    </div>
+    <div class="stat-card stat-orange">
+        <div class="stat-icon"><i class="fas fa-triangle-exclamation"></i></div>
+        <div class="stat-body"><div class="stat-value">{{ low_stock|length }}</div><div class="stat-label">Low Stock Items</div></div>
+    </div>
+    <div class="stat-card stat-red">
+        <div class="stat-icon"><i class="fas fa-ban"></i></div>
+        <div class="stat-body"><div class="stat-value">{{ products|selectattr('stock_quantity', 'eq', 0)|list|length }}</div><div class="stat-label">Out of Stock</div></div>
+    </div>
+</div>
+
+{% if low_stock %}
+<div class="card mb-4">
+    <div class="card-header"><h3 class="card-title text-danger"><i class="fas fa-triangle-exclamation"></i> Low Stock Alert</h3></div>
+    <div class="card-body no-pad">
+        <table class="table">
+            <thead><tr><th>Product</th><th>Category</th><th>Stock</th><th>Threshold</th><th>Actions</th></tr></thead>
+            <tbody>
+                {% for p in low_stock %}
+                <tr>
+                    <td><a href="{{ url_for('inventory.detail', product_id_int=p.id) }}" class="link-primary">{{ p.name }}</a></td>
+                    <td>{{ p.category.name }}</td>
+                    <td class="{% if p.stock_quantity == 0 %}text-danger fw-bold{% else %}text-warning fw-bold{% endif %}">{{ p.stock_quantity }}</td>
+                    <td>{{ p.low_stock_threshold }}</td>
+                    <td><a href="{{ url_for('inventory.edit', product_id_int=p.id) }}" class="btn btn-outline btn-xs">Restock</a></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+
+<div class="card">
+    <div class="card-header"><h3 class="card-title"><i class="fas fa-table"></i> Full Inventory</h3></div>
+    <div class="card-body no-pad">
+        <table class="table table-hover">
+            <thead>
+                <tr><th>Product ID</th><th>Name</th><th>Category</th><th>Brand</th><th>Stock</th><th>Price</th><th>Stock Value</th><th>Status</th></tr>
+            </thead>
+            <tbody>
+                {% for p in products %}
+                <tr class="{% if p.stock_quantity == 0 %}row-danger{% elif p.is_low_stock %}row-warning{% endif %}">
+                    <td class="text-mono">{{ p.product_id }}</td>
+                    <td><a href="{{ url_for('inventory.detail', product_id_int=p.id) }}" class="link-primary">{{ p.name }}</a></td>
+                    <td>{{ p.category.name }}</td>
+                    <td>{{ p.brand or '—' }}</td>
+                    <td class="{% if p.stock_quantity == 0 %}text-danger fw-bold{% elif p.is_low_stock %}text-warning fw-bold{% endif %}">{{ p.stock_quantity }}</td>
+                    <td>${{ "%.2f"|format(p.price) }}</td>
+                    <td class="fw-semibold">${{ "%.2f"|format(p.price * p.stock_quantity) }}</td>
+                    <td><span class="status-badge status-{{ p.status }}">{{ p.status }}</span></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

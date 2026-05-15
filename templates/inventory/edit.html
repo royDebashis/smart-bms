@@ -1,0 +1,93 @@
+{% extends 'base.html' %}
+{% block title %}Edit Product{% endblock %}
+{% block page_title %}Edit Product{% endblock %}
+
+{% block content %}
+<div class="form-page">
+    <div class="card">
+        <div class="card-header">
+            <h3 class="card-title"><i class="fas fa-edit"></i> Edit: {{ product.name }}</h3>
+            <div class="header-actions">
+                <a href="{{ url_for('inventory.detail', product_id_int=product.id) }}" class="btn btn-outline btn-sm"><i class="fas fa-arrow-left"></i> Back</a>
+            </div>
+        </div>
+        <div class="card-body">
+            <form method="POST" enctype="multipart/form-data" class="product-form">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label class="form-label required">Product Name</label>
+                        <input type="text" name="name" class="form-control" value="{{ product.name }}" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label required">Category</label>
+                        <select name="category_id" class="form-control form-select" required>
+                            {% for cat in categories %}
+                            <option value="{{ cat.id }}" {% if cat.id == product.category_id %}selected{% endif %}>{{ cat.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Brand</label>
+                        <input type="text" name="brand" class="form-control" value="{{ product.brand or '' }}">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label required">Price ($)</label>
+                        <input type="number" name="price" class="form-control" step="0.01" min="0" value="{{ product.price }}" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Stock Quantity</label>
+                        <input type="number" name="stock_quantity" class="form-control" min="0" value="{{ product.stock_quantity }}">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Low Stock Alert At</label>
+                        <input type="number" name="low_stock_threshold" class="form-control" min="0" value="{{ product.low_stock_threshold }}">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Status</label>
+                        <select name="status" class="form-control form-select">
+                            <option value="active" {% if product.status == 'active' %}selected{% endif %}>Active</option>
+                            <option value="inactive" {% if product.status == 'inactive' %}selected{% endif %}>Inactive</option>
+                            <option value="discontinued" {% if product.status == 'discontinued' %}selected{% endif %}>Discontinued</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Replace Image</label>
+                        {% if product.image %}
+                        <div class="current-image">
+                            <img src="{{ url_for('static', filename='uploads/' + product.image) }}" class="image-preview" alt="Current">
+                            <span class="text-muted text-sm">Current image</span>
+                        </div>
+                        {% endif %}
+                        <input type="file" name="image" class="form-control" accept="image/*" onchange="previewImage(this)">
+                        <div class="image-preview-wrap" id="imagePreview" style="display:none;">
+                            <img id="previewImg" src="" alt="New preview" class="image-preview">
+                        </div>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Description</label>
+                    <textarea name="description" class="form-control" rows="3">{{ product.description or '' }}</textarea>
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary"><i class="fas fa-save"></i> Save Changes</button>
+                    <a href="{{ url_for('inventory.detail', product_id_int=product.id) }}" class="btn btn-outline">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+{% block extra_scripts %}
+<script>
+function previewImage(input) {
+    if (input.files && input.files[0]) {
+        const reader = new FileReader();
+        reader.onload = e => {
+            document.getElementById('previewImg').src = e.target.result;
+            document.getElementById('imagePreview').style.display = 'block';
+        };
+        reader.readAsDataURL(input.files[0]);
+    }
+}
+</script>
+{% endblock %}

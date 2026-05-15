@@ -1,0 +1,107 @@
+{% extends 'base.html' %}
+{% block title %}Sale {{ sale.sale_id }}{% endblock %}
+{% block page_title %}Sale Detail{% endblock %}
+
+{% block content %}
+<div class="detail-page">
+    <div class="detail-header">
+        <a href="{{ url_for('sales.index') }}" class="btn btn-outline btn-sm"><i class="fas fa-arrow-left"></i> Back to Sales</a>
+        <div class="detail-actions">
+            <button onclick="window.print()" class="btn btn-outline btn-sm"><i class="fas fa-print"></i> Print Invoice</button>
+        </div>
+    </div>
+
+    <div class="invoice-card card" id="printArea">
+        <div class="invoice-header">
+            <div class="invoice-brand">
+                <div class="invoice-brand-icon"><i class="fas fa-briefcase"></i></div>
+                <div>
+                    <h2>Smart BMS</h2>
+                    <p class="text-muted">Business Management System</p>
+                </div>
+            </div>
+            <div class="invoice-meta">
+                <h3 class="invoice-title">INVOICE</h3>
+                <div class="invoice-id">{{ sale.sale_id }}</div>
+                <span class="status-badge status-{{ sale.status }} status-lg">{{ sale.status }}</span>
+            </div>
+        </div>
+
+        <div class="invoice-parties">
+            <div class="invoice-party">
+                <div class="party-label">Customer</div>
+                <div class="party-name">{{ sale.customer_name }}</div>
+                {% if sale.customer_phone %}<div class="party-detail"><i class="fas fa-phone"></i> {{ sale.customer_phone }}</div>{% endif %}
+                {% if sale.customer_address %}<div class="party-detail"><i class="fas fa-map-marker-alt"></i> {{ sale.customer_address }}</div>{% endif %}
+            </div>
+            <div class="invoice-party text-right">
+                <div class="party-label">Sale Date</div>
+                <div class="party-name">{{ sale.sale_date.strftime('%B %d, %Y') }}</div>
+                <div class="party-detail">{{ sale.sale_date.strftime('%I:%M %p') }}</div>
+                {% if sale.creator %}
+                <div class="party-detail">By: {{ sale.creator.username }}</div>
+                {% endif %}
+            </div>
+        </div>
+
+        <table class="table invoice-table">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Product</th>
+                    <th class="text-center">Qty</th>
+                    <th class="text-right">Unit Price</th>
+                    <th class="text-right">Subtotal</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in sale.items %}
+                <tr>
+                    <td>{{ loop.index }}</td>
+                    <td>
+                        <a href="{{ url_for('inventory.detail', product_id_int=item.product.id) }}" class="link-primary">{{ item.product.name }}</a>
+                        <div class="text-muted text-sm">{{ item.product.product_id }}</div>
+                    </td>
+                    <td class="text-center">{{ item.quantity }}</td>
+                    <td class="text-right">${{ "%.2f"|format(item.unit_price) }}</td>
+                    <td class="text-right fw-semibold">${{ "%.2f"|format(item.subtotal) }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+            <tfoot>
+                <tr class="total-row">
+                    <td colspan="4" class="text-right fw-bold">Total Amount</td>
+                    <td class="text-right total-amount">${{ "%.2f"|format(sale.total_cost) }}</td>
+                </tr>
+            </tfoot>
+        </table>
+
+        {% if sale.notes %}
+        <div class="invoice-notes">
+            <strong>Notes:</strong> {{ sale.notes }}
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Status Update (non-printable) -->
+    {% if sale.status != 'cancelled' %}
+    <div class="card no-print mt-4">
+        <div class="card-header"><h3 class="card-title"><i class="fas fa-sync-alt"></i> Update Status</h3></div>
+        <div class="card-body">
+            <form method="POST" action="{{ url_for('sales.update_status', sale_id=sale.id) }}" class="inline-form">
+                <select name="status" class="form-control form-select" style="max-width:200px">
+                    <option value="pending" {% if sale.status == 'pending' %}selected{% endif %}>Pending</option>
+                    <option value="delivered" {% if sale.status == 'delivered' %}selected{% endif %}>Delivered</option>
+                    <option value="cancelled" {% if sale.status == 'cancelled' %}selected{% endif %}>Cancelled</option>
+                </select>
+                <button type="submit" class="btn btn-primary btn-sm ml-2">Update Status</button>
+            </form>
+            <p class="text-muted text-sm mt-2">
+                <i class="fas fa-info-circle"></i>
+                Setting to <strong>Delivered</strong> reduces stock. Setting <strong>Delivered → Cancelled</strong> restores stock.
+            </p>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

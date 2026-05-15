@@ -1,0 +1,253 @@
+{% extends 'base.html' %}
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block extra_head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+{% endblock %}
+
+{% block content %}
+<!-- Stats Cards -->
+<div class="stats-grid">
+    <div class="stat-card stat-blue">
+        <div class="stat-icon"><i class="fas fa-boxes-stacked"></i></div>
+        <div class="stat-body">
+            <div class="stat-value">{{ total_products }}</div>
+            <div class="stat-label">Active Products</div>
+        </div>
+    </div>
+    <div class="stat-card stat-green">
+        <div class="stat-icon"><i class="fas fa-dollar-sign"></i></div>
+        <div class="stat-body">
+            <div class="stat-value">${{ "%.2f"|format(total_revenue) }}</div>
+            <div class="stat-label">Total Revenue</div>
+        </div>
+    </div>
+    <div class="stat-card stat-purple">
+        <div class="stat-icon"><i class="fas fa-receipt"></i></div>
+        <div class="stat-body">
+            <div class="stat-value">{{ total_sales }}</div>
+            <div class="stat-label">Total Sales</div>
+        </div>
+    </div>
+    <div class="stat-card stat-orange">
+        <div class="stat-icon"><i class="fas fa-tag"></i></div>
+        <div class="stat-body">
+            <div class="stat-value">{{ total_categories }}</div>
+            <div class="stat-label">Categories</div>
+        </div>
+    </div>
+    <div class="stat-card stat-red">
+        <div class="stat-icon"><i class="fas fa-triangle-exclamation"></i></div>
+        <div class="stat-body">
+            <div class="stat-value">{{ low_stock|length }}</div>
+            <div class="stat-label">Low Stock Items</div>
+        </div>
+    </div>
+    <div class="stat-card stat-teal">
+        <div class="stat-icon"><i class="fas fa-clock"></i></div>
+        <div class="stat-body">
+            <div class="stat-value">{{ pending_sales }}</div>
+            <div class="stat-label">Pending Sales</div>
+        </div>
+    </div>
+</div>
+
+<!-- Charts Row -->
+<div class="charts-grid">
+    <div class="card chart-card">
+        <div class="card-header">
+            <h3 class="card-title"><i class="fas fa-chart-line"></i> Monthly Revenue</h3>
+        </div>
+        <div class="card-body">
+            <canvas id="monthlyChart" height="280"></canvas>
+        </div>
+    </div>
+    <div class="card chart-card">
+        <div class="card-header">
+            <h3 class="card-title"><i class="fas fa-chart-bar"></i> Last 7 Days Sales</h3>
+        </div>
+        <div class="card-body">
+            <canvas id="weeklyChart" height="280"></canvas>
+        </div>
+    </div>
+</div>
+
+<!-- Bottom Row -->
+<div class="bottom-grid">
+    <!-- Recent Sales -->
+    <div class="card">
+        <div class="card-header">
+            <h3 class="card-title"><i class="fas fa-receipt"></i> Recent Sales</h3>
+            <a href="{{ url_for('sales.index') }}" class="btn btn-outline btn-xs">View All</a>
+        </div>
+        <div class="card-body no-pad">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Sale ID</th>
+                        <th>Customer</th>
+                        <th>Amount</th>
+                        <th>Status</th>
+                        <th>Date</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for sale in recent_sales %}
+                    <tr>
+                        <td><a href="{{ url_for('sales.detail', sale_id=sale.id) }}" class="link-primary">{{ sale.sale_id }}</a></td>
+                        <td>{{ sale.customer_name }}</td>
+                        <td class="fw-semibold">${{ "%.2f"|format(sale.total_cost) }}</td>
+                        <td><span class="status-badge status-{{ sale.status }}">{{ sale.status }}</span></td>
+                        <td class="text-muted">{{ sale.sale_date.strftime('%b %d, %Y') }}</td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="5" class="text-center text-muted">No sales yet</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Right Column -->
+    <div class="right-col">
+        <!-- Low Stock Alert -->
+        {% if low_stock %}
+        <div class="card mb-4">
+            <div class="card-header">
+                <h3 class="card-title text-danger"><i class="fas fa-triangle-exclamation"></i> Low Stock Alert</h3>
+                <a href="{{ url_for('inventory.index', stock_status='low') }}" class="btn btn-outline btn-xs">View All</a>
+            </div>
+            <div class="card-body no-pad">
+                {% for product in low_stock[:5] %}
+                <div class="low-stock-item">
+                    <div class="low-stock-name">{{ product.name }}</div>
+                    <div class="low-stock-qty {% if product.stock_quantity == 0 %}text-danger{% else %}text-warning{% endif %}">
+                        {{ product.stock_quantity }} left
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Top Selling Products -->
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title"><i class="fas fa-trophy"></i> Top Products</h3>
+            </div>
+            <div class="card-body no-pad">
+                {% for product, qty in top_products %}
+                <div class="top-product-item">
+                    <div class="top-product-rank">
+                        {% if loop.index == 1 %}<i class="fas fa-medal text-gold"></i>
+                        {% elif loop.index == 2 %}<i class="fas fa-medal text-silver"></i>
+                        {% elif loop.index == 3 %}<i class="fas fa-medal text-bronze"></i>
+                        {% else %}<span class="rank-num">{{ loop.index }}</span>{% endif %}
+                    </div>
+                    <div class="top-product-info">
+                        <div class="top-product-name">{{ product.name }}</div>
+                        <div class="top-product-meta">{{ product.category.name }}</div>
+                    </div>
+                    <div class="top-product-qty">{{ qty }} sold</div>
+                </div>
+                {% else %}
+                <div class="empty-state-sm">No sales data yet</div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Activity Log -->
+<div class="card mt-4">
+    <div class="card-header">
+        <h3 class="card-title"><i class="fas fa-history"></i> Recent Activity</h3>
+    </div>
+    <div class="card-body no-pad">
+        <table class="table">
+            <thead>
+                <tr><th>Action</th><th>Description</th><th>User</th><th>Time</th></tr>
+            </thead>
+            <tbody>
+                {% for log in activity_logs %}
+                <tr>
+                    <td><span class="activity-badge">{{ log.action }}</span></td>
+                    <td>{{ log.description }}</td>
+                    <td>{{ log.user.username if log.user else 'System' }}</td>
+                    <td class="text-muted">{{ log.created_at.strftime('%b %d %H:%M') }}</td>
+                </tr>
+                {% else %}
+                <tr><td colspan="4" class="text-center text-muted">No activity yet</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+// Fetch and render monthly chart
+fetch('/charts/monthly-sales')
+    .then(r => r.json())
+    .then(data => {
+        new Chart(document.getElementById('monthlyChart'), {
+            type: 'line',
+            data: {
+                labels: data.months,
+                datasets: [{
+                    label: 'Revenue ($)',
+                    data: data.revenues,
+                    borderColor: '#1a73e8',
+                    backgroundColor: 'rgba(26,115,232,0.1)',
+                    borderWidth: 2,
+                    fill: true,
+                    tension: 0.4,
+                    pointBackgroundColor: '#1a73e8',
+                    pointRadius: 4
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                    y: { beginAtZero: true, grid: { color: 'rgba(0,0,0,0.05)' },
+                         ticks: { callback: v => '$' + v.toLocaleString() } },
+                    x: { grid: { display: false } }
+                }
+            }
+        });
+    });
+
+// Fetch and render weekly chart
+fetch('/charts/weekly-sales')
+    .then(r => r.json())
+    .then(data => {
+        new Chart(document.getElementById('weeklyChart'), {
+            type: 'bar',
+            data: {
+                labels: data.days,
+                datasets: [{
+                    label: 'Revenue ($)',
+                    data: data.revenues,
+                    backgroundColor: 'rgba(52,168,83,0.8)',
+                    borderRadius: 6,
+                    borderSkipped: false
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                    y: { beginAtZero: true, grid: { color: 'rgba(0,0,0,0.05)' },
+                         ticks: { callback: v => '$' + v.toLocaleString() } },
+                    x: { grid: { display: false } }
+                }
+            }
+        });
+    });
+</script>
+{% endblock %}

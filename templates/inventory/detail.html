@@ -1,0 +1,95 @@
+{% extends 'base.html' %}
+{% block title %}{{ product.name }}{% endblock %}
+{% block page_title %}Product Detail{% endblock %}
+
+{% block content %}
+<div class="detail-page">
+    <div class="detail-header">
+        <a href="{{ url_for('inventory.index') }}" class="btn btn-outline btn-sm"><i class="fas fa-arrow-left"></i> Back to Inventory</a>
+        <div class="detail-actions">
+            <a href="{{ url_for('inventory.edit', product_id_int=product.id) }}" class="btn btn-primary btn-sm"><i class="fas fa-edit"></i> Edit</a>
+            <form method="POST" action="{{ url_for('inventory.delete', product_id_int=product.id) }}" style="display:inline" onsubmit="return confirm('Delete {{ product.name }}?')">
+                <button type="submit" class="btn btn-danger btn-sm"><i class="fas fa-trash"></i> Delete</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="detail-grid">
+        <div class="detail-image-col">
+            <div class="card">
+                <div class="card-body text-center">
+                    {% if product.image %}
+                    <img src="{{ url_for('static', filename='uploads/' + product.image) }}" class="detail-image" alt="{{ product.name }}">
+                    {% else %}
+                    <div class="detail-image-placeholder"><i class="fas fa-image"></i><p>No image</p></div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <div class="detail-info-col">
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">{{ product.name }}</h3>
+                    <span class="status-badge status-{{ product.status }}">{{ product.status }}</span>
+                </div>
+                <div class="card-body">
+                    <div class="detail-fields">
+                        <div class="detail-field">
+                            <span class="field-label">Product ID</span>
+                            <span class="field-value text-mono">{{ product.product_id }}</span>
+                        </div>
+                        <div class="detail-field">
+                            <span class="field-label">Category</span>
+                            <span class="field-value">{{ product.category.name }}</span>
+                        </div>
+                        <div class="detail-field">
+                            <span class="field-label">Brand</span>
+                            <span class="field-value">{{ product.brand or '—' }}</span>
+                        </div>
+                        <div class="detail-field">
+                            <span class="field-label">Price</span>
+                            <span class="field-value price-value">${{ "%.2f"|format(product.price) }}</span>
+                        </div>
+                        <div class="detail-field">
+                            <span class="field-label">Stock Quantity</span>
+                            <span class="field-value {% if product.stock_quantity == 0 %}text-danger fw-bold{% elif product.is_low_stock %}text-warning fw-bold{% endif %}">
+                                {{ product.stock_quantity }} units
+                                {% if product.stock_quantity == 0 %}<span class="badge badge-danger ml-1">Out of Stock</span>
+                                {% elif product.is_low_stock %}<span class="badge badge-warning ml-1">Low Stock</span>{% endif %}
+                            </span>
+                        </div>
+                        <div class="detail-field">
+                            <span class="field-label">Low Stock Alert</span>
+                            <span class="field-value">≤ {{ product.low_stock_threshold }} units</span>
+                        </div>
+                        <div class="detail-field">
+                            <span class="field-label">Total Sold</span>
+                            <span class="field-value">{{ product.total_sold }} units</span>
+                        </div>
+                        <div class="detail-field">
+                            <span class="field-label">Inventory Value</span>
+                            <span class="field-value fw-semibold">${{ "%.2f"|format(product.price * product.stock_quantity) }}</span>
+                        </div>
+                        <div class="detail-field">
+                            <span class="field-label">Added</span>
+                            <span class="field-value">{{ product.added_date.strftime('%B %d, %Y') }}</span>
+                        </div>
+                        <div class="detail-field">
+                            <span class="field-label">Last Updated</span>
+                            <span class="field-value">{{ product.updated_date.strftime('%B %d, %Y') }}</span>
+                        </div>
+                    </div>
+
+                    {% if product.description %}
+                    <div class="detail-description">
+                        <div class="field-label mb-2">Description</div>
+                        <p>{{ product.description }}</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

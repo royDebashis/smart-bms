@@ -1,0 +1,140 @@
+{% extends 'base.html' %}
+{% block title %}Reports{% endblock %}
+{% block page_title %}Sales Reports{% endblock %}
+
+{% block extra_head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+{% endblock %}
+
+{% block content %}
+<!-- Period Filters -->
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="GET" class="filter-form flex-wrap">
+            <div class="period-btns">
+                {% for p in ['daily', 'weekly', 'monthly', 'yearly'] %}
+                <a href="{{ url_for('reports.index', period=p) }}" class="btn btn-sm {% if period == p %}btn-primary{% else %}btn-outline{% endif %}">
+                    {{ p.capitalize() }}
+                </a>
+                {% endfor %}
+            </div>
+            <div class="date-range">
+                <label class="form-label mb-0">Custom Range:</label>
+                <input type="date" name="date_from" value="{{ date_from }}" class="form-control filter-select">
+                <span class="mx-2">to</span>
+                <input type="date" name="date_to" value="{{ date_to }}" class="form-control filter-select">
+                <button type="submit" class="btn btn-primary btn-sm"><i class="fas fa-filter"></i> Apply</button>
+            </div>
+            <div class="export-btns ml-auto">
+                <a href="{{ url_for('reports.export_csv', period=period, date_from=date_from, date_to=date_to) }}" class="btn btn-outline btn-sm"><i class="fas fa-file-csv"></i> CSV</a>
+                <a href="{{ url_for('reports.export_excel', period=period, date_from=date_from, date_to=date_to) }}" class="btn btn-outline btn-sm"><i class="fas fa-file-excel"></i> Excel</a>
+                <a href="{{ url_for('reports.export_pdf', period=period, date_from=date_from, date_to=date_to) }}" class="btn btn-outline btn-sm"><i class="fas fa-file-pdf"></i> PDF</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Summary Stats -->
+<div class="stats-grid stats-grid-4">
+    <div class="stat-card stat-blue">
+        <div class="stat-icon"><i class="fas fa-receipt"></i></div>
+        <div class="stat-body"><div class="stat-value">{{ total_sales }}</div><div class="stat-label">Total Sales</div></div>
+    </div>
+    <div class="stat-card stat-green">
+        <div class="stat-icon"><i class="fas fa-dollar-sign"></i></div>
+        <div class="stat-body"><div class="stat-value">${{ "%.2f"|format(total_revenue) }}</div><div class="stat-label">Revenue</div></div>
+    </div>
+    <div class="stat-card stat-purple">
+        <div class="stat-icon"><i class="fas fa-check-circle"></i></div>
+        <div class="stat-body"><div class="stat-value">{{ delivered_count }}</div><div class="stat-label">Delivered</div></div>
+    </div>
+    <div class="stat-card stat-red">
+        <div class="stat-icon"><i class="fas fa-times-circle"></i></div>
+        <div class="stat-body"><div class="stat-value">{{ cancelled_count }}</div><div class="stat-label">Cancelled</div></div>
+    </div>
+</div>
+
+<div class="charts-grid">
+    <!-- Top products table -->
+    <div class="card">
+        <div class="card-header"><h3 class="card-title"><i class="fas fa-trophy"></i> Top Selling Products</h3></div>
+        <div class="card-body no-pad">
+            <table class="table">
+                <thead><tr><th>Product</th><th class="text-center">Units Sold</th><th class="text-right">Revenue</th></tr></thead>
+                <tbody>
+                    {% for name, qty, rev in top_products %}
+                    <tr>
+                        <td class="fw-semibold">{{ name }}</td>
+                        <td class="text-center">{{ qty or 0 }}</td>
+                        <td class="text-right">${{ "%.2f"|format(rev or 0) }}</td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="3" class="text-center text-muted">No data</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Status breakdown -->
+    <div class="card">
+        <div class="card-header"><h3 class="card-title"><i class="fas fa-chart-pie"></i> Sale Status Breakdown</h3></div>
+        <div class="card-body">
+            <canvas id="statusChart" height="260"></canvas>
+        </div>
+    </div>
+</div>
+
+<!-- Sales Table -->
+<div class="card mt-4">
+    <div class="card-header">
+        <h3 class="card-title"><i class="fas fa-table"></i> Sales in Period ({{ sales|length }} records)</h3>
+    </div>
+    <div class="card-body no-pad">
+        <table class="table table-hover">
+            <thead>
+                <tr><th>Sale ID</th><th>Customer</th><th>Total</th><th>Status</th><th>Date</th></tr>
+            </thead>
+            <tbody>
+                {% for sale in sales[:50] %}
+                <tr>
+                    <td class="text-mono"><a href="{{ url_for('sales.detail', sale_id=sale.id) }}" class="link-primary">{{ sale.sale_id }}</a></td>
+                    <td>{{ sale.customer_name }}</td>
+                    <td class="fw-semibold">${{ "%.2f"|format(sale.total_cost) }}</td>
+                    <td><span class="status-badge status-{{ sale.status }}">{{ sale.status }}</span></td>
+                    <td class="text-muted">{{ sale.sale_date.strftime('%b %d, %Y %H:%M') }}</td>
+                </tr>
+                {% else %}
+                <tr><td colspan="5" class="text-center text-muted">No sales in this period.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% if sales|length > 50 %}
+        <div class="text-center py-3 text-muted">Showing first 50 records. Export for full data.</div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+new Chart(document.getElementById('statusChart'), {
+    type: 'doughnut',
+    data: {
+        labels: ['Delivered', 'Pending', 'Cancelled'],
+        datasets: [{
+            data: [{{ delivered_count }}, {{ total_sales - delivered_count - cancelled_count }}, {{ cancelled_count }}],
+            backgroundColor: ['#34a853', '#fbbc04', '#ea4335'],
+            borderWidth: 0
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: { position: 'bottom' }
+        }
+    }
+});
+</script>
+{% endblock %}

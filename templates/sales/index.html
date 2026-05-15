@@ -1,0 +1,114 @@
+{% extends 'base.html' %}
+{% block title %}Sales{% endblock %}
+{% block page_title %}Sales Management{% endblock %}
+
+{% block content %}
+<!-- Stats -->
+<div class="stats-grid stats-grid-5">
+    <div class="stat-card stat-blue">
+        <div class="stat-icon"><i class="fas fa-receipt"></i></div>
+        <div class="stat-body"><div class="stat-value">{{ stats.total }}</div><div class="stat-label">Total Sales</div></div>
+    </div>
+    <div class="stat-card stat-teal">
+        <div class="stat-icon"><i class="fas fa-clock"></i></div>
+        <div class="stat-body"><div class="stat-value">{{ stats.pending }}</div><div class="stat-label">Pending</div></div>
+    </div>
+    <div class="stat-card stat-green">
+        <div class="stat-icon"><i class="fas fa-check-circle"></i></div>
+        <div class="stat-body"><div class="stat-value">{{ stats.delivered }}</div><div class="stat-label">Delivered</div></div>
+    </div>
+    <div class="stat-card stat-red">
+        <div class="stat-icon"><i class="fas fa-times-circle"></i></div>
+        <div class="stat-body"><div class="stat-value">{{ stats.cancelled }}</div><div class="stat-label">Cancelled</div></div>
+    </div>
+    <div class="stat-card stat-purple">
+        <div class="stat-icon"><i class="fas fa-dollar-sign"></i></div>
+        <div class="stat-body"><div class="stat-value">${{ "%.0f"|format(stats.revenue) }}</div><div class="stat-label">Revenue</div></div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h3 class="card-title"><i class="fas fa-list"></i> Sales Records</h3>
+        <a href="{{ url_for('sales.create') }}" class="btn btn-primary btn-sm"><i class="fas fa-plus"></i> New Sale</a>
+    </div>
+
+    <!-- Filters -->
+    <div class="filter-bar">
+        <form method="GET" class="filter-form">
+            <div class="search-wrapper">
+                <i class="fas fa-search search-icon"></i>
+                <input type="text" name="search" value="{{ search }}" class="form-control search-input" placeholder="Search by Sale ID or customer...">
+            </div>
+            <input type="text" name="phone" value="{{ phone_filter }}" class="form-control filter-select" placeholder="Filter by phone...">
+            <select name="status" class="form-control form-select filter-select" onchange="this.form.submit()">
+                <option value="">All Status</option>
+                <option value="pending" {% if status_filter == 'pending' %}selected{% endif %}>Pending</option>
+                <option value="delivered" {% if status_filter == 'delivered' %}selected{% endif %}>Delivered</option>
+                <option value="cancelled" {% if status_filter == 'cancelled' %}selected{% endif %}>Cancelled</option>
+            </select>
+            <input type="date" name="date_from" value="{{ date_from }}" class="form-control filter-select">
+            <input type="date" name="date_to" value="{{ date_to }}" class="form-control filter-select">
+            <button type="submit" class="btn btn-primary btn-sm"><i class="fas fa-search"></i></button>
+            {% if search or status_filter or date_from or phone_filter %}
+            <a href="{{ url_for('sales.index') }}" class="btn btn-outline btn-sm"><i class="fas fa-times"></i></a>
+            {% endif %}
+        </form>
+    </div>
+
+    <div class="card-body no-pad">
+        <table class="table table-hover">
+            <thead>
+                <tr>
+                    <th>Sale ID</th>
+                    <th>Customer</th>
+                    <th>Phone</th>
+                    <th>Items</th>
+                    <th>Total</th>
+                    <th>Status</th>
+                    <th>Date</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for sale in sales.items %}
+                <tr>
+                    <td class="text-mono"><a href="{{ url_for('sales.detail', sale_id=sale.id) }}" class="link-primary">{{ sale.sale_id }}</a></td>
+                    <td class="fw-semibold">{{ sale.customer_name }}</td>
+                    <td>{{ sale.customer_phone or '—' }}</td>
+                    <td>{{ sale.items|length }} item(s)</td>
+                    <td class="fw-semibold">${{ "%.2f"|format(sale.total_cost) }}</td>
+                    <td><span class="status-badge status-{{ sale.status }}">{{ sale.status }}</span></td>
+                    <td class="text-muted">{{ sale.sale_date.strftime('%b %d, %Y') }}</td>
+                    <td>
+                        <div class="action-btns">
+                            <a href="{{ url_for('sales.detail', sale_id=sale.id) }}" class="btn-icon" title="View"><i class="fas fa-eye"></i></a>
+                            {% if sale.status != 'delivered' %}
+                            <form method="POST" action="{{ url_for('sales.delete', sale_id=sale.id) }}" style="display:inline" onsubmit="return confirm('Delete this sale?')">
+                                <button type="submit" class="btn-icon btn-icon-delete" title="Delete"><i class="fas fa-trash"></i></button>
+                            </form>
+                            {% endif %}
+                        </div>
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="8" class="text-center text-muted py-4">No sales found.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if sales.pages > 1 %}
+    <div class="pagination-wrapper">
+        <div class="pagination-info">Showing page {{ sales.page }} of {{ sales.pages }}</div>
+        <div class="pagination">
+            {% if sales.has_prev %}<a href="?page={{ sales.prev_num }}&search={{ search }}&status={{ status_filter }}&date_from={{ date_from }}&date_to={{ date_to }}&phone={{ phone_filter }}" class="page-btn"><i class="fas fa-chevron-left"></i></a>{% endif %}
+            {% for p in sales.iter_pages(left_edge=2, right_edge=2, left_current=1, right_current=1) %}
+                {% if p %}<a href="?page={{ p }}&search={{ search }}&status={{ status_filter }}&date_from={{ date_from }}&date_to={{ date_to }}&phone={{ phone_filter }}" class="page-btn {% if p == sales.page %}active{% endif %}">{{ p }}</a>{% else %}<span class="page-dots">…</span>{% endif %}
+            {% endfor %}
+            {% if sales.has_next %}<a href="?page={{ sales.next_num }}&search={{ search }}&status={{ status_filter }}&date_from={{ date_from }}&date_to={{ date_to }}&phone={{ phone_filter }}" class="page-btn"><i class="fas fa-chevron-right"></i></a>{% endif %}
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

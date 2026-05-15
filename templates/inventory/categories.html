@@ -1,0 +1,64 @@
+{% extends 'base.html' %}
+{% block title %}Categories{% endblock %}
+{% block page_title %}Product Categories{% endblock %}
+
+{% block content %}
+<div class="two-col-layout">
+    <div class="card">
+        <div class="card-header">
+            <h3 class="card-title"><i class="fas fa-tags"></i> All Categories</h3>
+        </div>
+        <div class="card-body no-pad">
+            <table class="table">
+                <thead>
+                    <tr><th>Name</th><th>Description</th><th>Products</th><th>Created</th><th>Actions</th></tr>
+                </thead>
+                <tbody>
+                    {% for cat in categories %}
+                    <tr>
+                        <td class="fw-semibold">{{ cat.name }}</td>
+                        <td class="text-muted">{{ cat.description or '—' }}</td>
+                        <td>
+                            <a href="{{ url_for('inventory.index', category=cat.id) }}" class="badge badge-blue">
+                                {{ cat.products|length }} products
+                            </a>
+                        </td>
+                        <td class="text-muted">{{ cat.created_at.strftime('%b %d, %Y') }}</td>
+                        <td>
+                            {% if not cat.products %}
+                            <form method="POST" action="{{ url_for('inventory.delete_category', cat_id=cat.id) }}" style="display:inline" onsubmit="return confirm('Delete {{ cat.name }}?')">
+                                <button type="submit" class="btn-icon btn-icon-delete" title="Delete"><i class="fas fa-trash"></i></button>
+                            </form>
+                            {% else %}
+                            <span class="text-muted text-sm">Has products</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="5" class="text-center text-muted">No categories yet.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="card side-form-card">
+        <div class="card-header">
+            <h3 class="card-title"><i class="fas fa-plus-circle"></i> Add Category</h3>
+        </div>
+        <div class="card-body">
+            <form method="POST">
+                <div class="form-group">
+                    <label class="form-label required">Category Name</label>
+                    <input type="text" name="name" class="form-control" placeholder="e.g. Electronics" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Description</label>
+                    <textarea name="description" class="form-control" rows="3" placeholder="Optional description..."></textarea>
+                </div>
+                <button type="submit" class="btn btn-primary btn-full"><i class="fas fa-plus"></i> Add Category</button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

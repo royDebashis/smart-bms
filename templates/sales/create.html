@@ -1,0 +1,172 @@
+{% extends 'base.html' %}
+{% block title %}New Sale{% endblock %}
+{% block page_title %}Create New Sale{% endblock %}
+
+{% block content %}
+<div class="form-page">
+    <div class="card">
+        <div class="card-header">
+            <h3 class="card-title"><i class="fas fa-plus-circle"></i> Sale Information</h3>
+            <a href="{{ url_for('sales.index') }}" class="btn btn-outline btn-sm"><i class="fas fa-arrow-left"></i> Back</a>
+        </div>
+        <div class="card-body">
+            <form method="POST" id="saleForm">
+                <div class="section-title">Customer Details</div>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label class="form-label required">Customer Name</label>
+                        <input type="text" name="customer_name" class="form-control" placeholder="Full name" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Phone Number</label>
+                        <input type="text" name="customer_phone" class="form-control" placeholder="+1 234 567 8900">
+                    </div>
+                    <div class="form-group form-group-full">
+                        <label class="form-label">Address</label>
+                        <input type="text" name="customer_address" class="form-control" placeholder="Delivery address">
+                    </div>
+                </div>
+
+                <div class="section-title mt-4">Products</div>
+                <div id="itemsContainer">
+                    <div class="sale-item" data-index="0">
+                        <div class="sale-item-row">
+                            <div class="form-group flex-grow">
+                                <label class="form-label required">Product</label>
+                                <select name="product_id[]" class="form-control form-select product-select" required onchange="updatePrice(this)">
+                                    <option value="">Select product...</option>
+                                    {% for p in products %}
+                                    <option value="{{ p.id }}" data-price="{{ p.price }}" data-stock="{{ p.stock_quantity }}">
+                                        {{ p.name }} — ${{ "%.2f"|format(p.price) }} (Stock: {{ p.stock_quantity }})
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="form-group qty-group">
+                                <label class="form-label required">Qty</label>
+                                <input type="number" name="quantity[]" class="form-control qty-input" min="1" value="1" required onchange="updateTotal()">
+                            </div>
+                            <div class="form-group price-group">
+                                <label class="form-label">Unit Price</label>
+                                <div class="unit-price-display" id="price-0">—</div>
+                            </div>
+                            <div class="form-group subtotal-group">
+                                <label class="form-label">Subtotal</label>
+                                <div class="subtotal-display" id="subtotal-0">—</div>
+                            </div>
+                            <div class="form-group remove-group">
+                                <label class="form-label">&nbsp;</label>
+                                <button type="button" class="btn btn-outline btn-sm remove-item" onclick="removeItem(this)" disabled>
+                                    <i class="fas fa-times"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <button type="button" class="btn btn-outline btn-sm mt-2" onclick="addItem()">
+                    <i class="fas fa-plus"></i> Add Another Product
+                </button>
+
+                <div class="sale-total-row">
+                    <span class="sale-total-label">Total Amount:</span>
+                    <span class="sale-total-value" id="grandTotal">$0.00</span>
+                </div>
+
+                <div class="form-group mt-4">
+                    <label class="form-label">Notes</label>
+                    <textarea name="notes" class="form-control" rows="2" placeholder="Optional notes..."></textarea>
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary"><i class="fas fa-check"></i> Create Sale</button>
+                    <a href="{{ url_for('sales.index') }}" class="btn btn-outline">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+let itemIndex = 0;
+
+const productData = {};
+{% for p in products %}
+productData[{{ p.id }}] = { price: {{ p.price }}, stock: {{ p.stock_quantity }}, name: "{{ p.name|e }}" };
+{% endfor %}
+
+function updatePrice(select) {
+    const row = select.closest('.sale-item');
+    const idx = row.dataset.index;
+    const val = parseInt(select.value);
+    const priceEl = document.getElementById('price-' + idx);
+    const subtotalEl = document.getElementById('subtotal-' + idx);
+    const qtyInput = row.querySelector('.qty-input');
+
+    if (val && productData[val]) {
+        const price = productData[val].price;
+        const qty = parseInt(qtyInput.value) || 1;
+        qtyInput.max = productData[val].stock;
+        priceEl.textContent = '$' + price.toFixed(2);
+        subtotalEl.textContent = '$' + (price * qty).toFixed(2);
+    } else {
+        priceEl.textContent = '—';
+        subtotalEl.textContent = '—';
+    }
+    updateTotal();
+}
+
+function updateTotal() {
+    let total = 0;
+    document.querySelectorAll('.sale-item').forEach(row => {
+        const select = row.querySelector('.product-select');
+        const qty = parseInt(row.querySelector('.qty-input').value) || 0;
+        const idx = row.dataset.index;
+        const val = parseInt(select.value);
+        if (val && productData[val]) {
+            const sub = productData[val].price * qty;
+            total += sub;
+            document.getElementById('subtotal-' + idx).textContent = '$' + sub.toFixed(2);
+        }
+    });
+    document.getElementById('grandTotal').textContent = '$' + total.toFixed(2);
+}
+
+function addItem() {
+    itemIndex++;
+    const container = document.getElementById('itemsContainer');
+    const firstItem = container.querySelector('.sale-item');
+    const clone = firstItem.cloneNode(true);
+    clone.dataset.index = itemIndex;
+
+    const select = clone.querySelector('.product-select');
+    select.value = '';
+    select.setAttribute('onchange', 'updatePrice(this)');
+
+    const qtyInput = clone.querySelector('.qty-input');
+    qtyInput.value = 1;
+    qtyInput.setAttribute('onchange', 'updateTotal()');
+
+    clone.querySelector('.unit-price-display').id = 'price-' + itemIndex;
+    clone.querySelector('.unit-price-display').textContent = '—';
+    clone.querySelector('.subtotal-display').id = 'subtotal-' + itemIndex;
+    clone.querySelector('.subtotal-display').textContent = '—';
+
+    const removeBtn = clone.querySelector('.remove-item');
+    removeBtn.disabled = false;
+    removeBtn.setAttribute('onclick', 'removeItem(this)');
+
+    container.appendChild(clone);
+}
+
+function removeItem(btn) {
+    const item = btn.closest('.sale-item');
+    if (document.querySelectorAll('.sale-item').length > 1) {
+        item.remove();
+        updateTotal();
+    }
+}
+</script>
+{% endblock %}
